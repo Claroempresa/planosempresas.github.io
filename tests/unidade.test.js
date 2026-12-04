@@ -11,7 +11,7 @@ const catalogo = JSON.parse(readFileSync(new URL("../fonte/planos.json", import.
 const por = (id) => catalogo.find((p) => p.id === id);
 const consultor = { primeiroNome: "Kauan", whatsapp: "554298484317" };
 
-test("preços do Claro Pós batem com o book de novembro (pág. 44)", () => {
+test("preços do Claro Pós batem com o book de dezembro (pág. 71)", () => {
   const esperado = { "pos-20": 34.99, "pos-30": 44.99, "pos-80": 54.99, "pos-70": 74.99, "pos-100": 89.99, "pos-150": 149.99 };
   for (const [id, v] of Object.entries(esperado)) assert.equal(por(id).valorMensal, v, id);
 });
@@ -35,8 +35,8 @@ test("combos = fibra com móvel + plano móvel (confere cada centavo do book)", 
 
 test("promoção não é permanente: 600 Mega + 20GB", () => {
   const c = por("combo-600-20");
-  assert.equal(precoNoMes(c, 1), 9489);
-  assert.equal(precoNoMes(c, 3), 9489);
+  assert.equal(precoNoMes(c, 1), 6489);
+  assert.equal(precoNoMes(c, 3), 6489);
   assert.equal(precoNoMes(c, 4), 12489);
 });
 
@@ -62,10 +62,10 @@ test("simulador: 10 linhas de 80GB por 24 meses (sem promoção)", () => {
 test("simulador: combo com promoção de 3 meses não multiplica o preço promocional por 24", () => {
   const r = simular(catalogo, { linhas: 1, valorAtualMensal: 150, planoId: "pos-20", fibraId: "fibra-600" });
   assert.equal(r.combo, true);
-  assert.equal(r.p12.custoClaro, 3 * 9489 + 9 * 12489);   // 1.408,68
-  assert.equal(r.p24.custoClaro, 3 * 9489 + 21 * 12489);  // 2.907,36
-  assert.equal(r.p24.economia, 15000 * 24 - (3 * 9489 + 21 * 12489)); // 692,64
-  assert.equal(r.p24.economia, 69264);
+  assert.equal(r.p12.custoClaro, 3 * 6489 + 9 * 12489);   // 1.318,68
+  assert.equal(r.p24.custoClaro, 3 * 6489 + 21 * 12489);  // 2.817,36
+  assert.equal(r.p24.economia, 15000 * 24 - (3 * 6489 + 21 * 12489)); // 782,64
+  assert.equal(r.p24.economia, 78264);
   assert.equal(r.temPromocao, true);
   assert.equal(r.mesesDePromocao, 3);
   assert.equal(r.novoValorDepoisDaPromocao, 12489);
@@ -124,7 +124,7 @@ test("comparador: marca as linhas que diferem", () => {
 test("mensagens de WhatsApp levam o contexto certo", () => {
   assert.match(msgPlano(consultor, por("pos-80"), "portabilidade"), /portabilidade para o plano Claro Pós 80GB – R\$ 54,99/);
   assert.match(msgPlano(consultor, por("pos-20"), "transferencia"), /do CPF para o CNPJ/);
-  assert.match(msgPlano(consultor, por("fibra-600")), /R\$ 59,90 por até 6 meses/);
+  assert.match(msgPlano(consultor, por("fibra-600")), /R\$ 29,90 por 3 meses/);
   assert.match(msgPlano(consultor, por("combo-600-80")), /CEP da empresa/);
   const faixa = simularFaixa(catalogo, { linhas: 2, valorAtualMensal: 300, planoId: "pos-80" });
   const txt = msgSimulacao(consultor, { faixa, meses: 24, planoNome: "Claro Pós 80GB", linhas: 2, manterNumeros: true, migrarCnpj: true, fibraNome: "", operadora: "Vivo" });
@@ -136,24 +136,54 @@ test("mensagens de WhatsApp levam o contexto certo", () => {
   assert.ok(linkWhats("554298484317", "oi").startsWith("https://wa.me/554298484317?text="));
 });
 
-test("promoção da internet varia por região: faixa de 0 a 6 meses", () => {
+test("promoção da internet varia por região: 3 meses (grandes mercados) ou 6 meses (mercados em desenvolvimento)", () => {
   const f = simularFaixa(catalogo, { linhas: 1, valorAtualMensal: 150, planoId: "pos-20", fibraId: "fibra-600" });
   assert.equal(f.variavel, true);
-  // pior caso: sem promoção, 124,89 todos os meses  -> 3.600,00 - 2.997,36
-  assert.equal(f.pior.p24.custoClaro, 24 * 12489);
-  assert.equal(f.pior.p24.economia, 60264);
-  // melhor caso: 6 meses a 94,89 e o resto a 124,89 -> 3.600,00 - 2.817,36
-  assert.equal(f.melhor.p24.custoClaro, 6 * 9489 + 18 * 12489);
-  assert.equal(f.melhor.p24.economia, 78264);
-  assert.ok(f.pior.p24.economia < f.melhor.p24.economia);
+  // grandes mercados: 3 meses a 64,89 e o resto a 124,89 -> 3.600,00 - 2.817,36
+  assert.equal(f.grandesMercados.p24.custoClaro, 3 * 6489 + 21 * 12489);
+  assert.equal(f.grandesMercados.p24.economia, 78264);
+  // mercados em desenvolvimento: 6 meses a 89,89 e o resto a 119,89 -> 3.600,00 - 2.697,36
+  assert.equal(f.emDesenvolvimento.p24.custoClaro, 6 * 8989 + 18 * 11989);
+  assert.equal(f.emDesenvolvimento.p24.economia, 90264);
+  // o menor e o maior resultado vão para a faixa
+  assert.equal(f.pior.p24.economia, 78264);
+  assert.equal(f.melhor.p24.economia, 90264);
+  assert.equal(f.pior.mesesDePromocao, 3);
   assert.equal(f.melhor.mesesDePromocao, 6);
-  assert.equal(f.pior.temPromocao, false);
-  // sem promoção variável (celular, ou fibra 800) a faixa é um valor só
+  // sem preço por região (celular, ou fibra 800) a faixa é um valor só
   assert.equal(simularFaixa(catalogo, { linhas: 3, valorAtualMensal: 400, planoId: "pos-80" }).variavel, false);
   assert.equal(simularFaixa(catalogo, { linhas: 1, valorAtualMensal: 300, planoId: "pos-80", fibraId: "fibra-800" }).variavel, false);
 });
 
-test("só o 600 Mega tem promoção variável", () => {
-  const variaveis = catalogo.filter((p) => p.promocaoVariavel).map((p) => p.id).sort();
-  assert.deepEqual(variaveis, ["combo-600-100", "combo-600-150", "combo-600-20", "combo-600-30", "combo-600-80", "fibra-600"]);
+test("só o 600 Mega tem preços por região", () => {
+  const regionais = catalogo.filter((p) => p.regioes).map((p) => p.id).sort();
+  assert.deepEqual(regionais, ["combo-600-100", "combo-600-150", "combo-600-20", "combo-600-30", "combo-600-80", "fibra-600"]);
+});
+
+test("book de dezembro/2026: valores conferidos página a página", () => {
+  const v = (id) => por(id).valorMensal;
+  assert.equal(v("fibra-600"), 29.9);                       // p. 20: R$ 29,90 por 3 meses
+  assert.equal(por("fibra-600").promocao.valorDepois, 99.9);
+  assert.equal(por("fibra-600").valorComMovel, 89.9);
+  assert.equal(por("fibra-600").regioes.desenvolvimento.valorMensal, 64.9);   // R$ 64,90 por 6 meses
+  assert.equal(por("fibra-600").regioes.desenvolvimento.promocao.valorDepois, 104.9);
+  assert.equal(v("fibra-800"), 99.9);                       // p. 30
+  assert.equal(v("fibra-1g"), 149.9);                       // p. 29
+  assert.equal(v("combo-800-80"), 154.89);                  // p. 11
+  assert.equal(v("combo-1g-30"), 194.89);                   // p. 12
+  assert.equal(v("combo-600-20"), 64.89);                   // p. 13
+  assert.equal(por("combo-600-20").promocao.valorDepois, 124.89);
+  assert.equal(por("combo-600-20").regioes.desenvolvimento.valorMensal, 89.89);   // p. 14
+  assert.equal(por("combo-600-150").regioes.desenvolvimento.promocao.valorDepois, 234.89);
+});
+
+test("oferta de portabilidade: Claro Pós 10GB por R$ 29,99, só para portabilidade", () => {
+  const p = por("pos-10-port");
+  assert.equal(p.valorMensal, 29.99);
+  assert.equal(p.categoria, "movel");
+  assert.equal(p.exclusivoPortabilidade, true);
+  assert.equal(p.totalGB, 10);
+  assert.equal(p.promocao, null);
+  assert.match(p.restricoes, /portabilidade/);
+  assert.match(msgPlano(consultor, p), /portabilidade para o plano Claro Pós 10GB \(portabilidade\) – R\$ 29,99/);
 });
