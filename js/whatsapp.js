@@ -20,7 +20,7 @@ export function msgAnalise(c) {
 
 export function msgPlano(c, plano, operacao = "portabilidade") {
   const valor = plano.valorMensal != null ? brl(emCentavos(plano.valorMensal)) : "valor sob consulta";
-  const rotuloPreco = plano.promocao ? `${valor} por ${plano.promocaoVariavel ? `até ${plano.promocaoVariavel.maxMeses}` : plano.promocao.meses} meses` : valor;
+  const rotuloPreco = plano.promocao ? `${valor} por ${plano.promocao.meses} meses` : valor;
   const nome = `${plano.nome} – ${rotuloPreco}`;
   if (plano.categoria === "movel") return `Olá, ${c.primeiroNome}! ${OPERACOES[operacao](nome)}`;
   if (plano.categoria === "fibra") return `Olá, ${c.primeiroNome}! Quero a internet Wi-Fi Claro fibra, plano ${nome}. O CEP da empresa é: `;
@@ -32,6 +32,11 @@ export function msgComparacao(c, planos) {
   return `Olá, ${c.primeiroNome}! Comparei estes planos no site: ${planos.map((p) => p.nome).join(" | ")}. Pode me ajudar a escolher?`;
 }
 
+// "R$ 64,89" quando os dois valores são iguais; "R$ 64,89 a R$ 89,89" quando mudam conforme a região.
+function entre(x, y) {
+  return x === y ? brl(x) : `${brl(Math.min(x, y))} a ${brl(Math.max(x, y))}`;
+}
+
 export function msgSimulacao(c, d) {
   const f = d.faixa;
   const meses = d.meses;
@@ -40,13 +45,13 @@ export function msgSimulacao(c, d) {
   let linhaEco;
   if (f.variavel) {
     const a = eco(f.pior), b = eco(f.melhor);
-    linhaEco = `Estimativa em ${meses} meses: ${dizer(a)} (sem promoção da internet) a ${dizer(b)} (promoção de 6 meses). O prazo da promoção depende da região.`;
+    linhaEco = `Estimativa em ${meses} meses: ${dizer(a)} a ${dizer(b)}, conforme a região (a promoção da internet muda de valor e de prazo).`;
   } else {
     linhaEco = `Estimativa em ${meses} meses: ${dizer(eco(f.base))}.`;
   }
   const sim = f.base;
   const mensal = f.variavel
-    ? `${brl(f.melhor.novoValorPrimeiroMes)} durante a promoção e depois ${brl(f.melhor.novoValorDepoisDaPromocao)}`
+    ? `${entre(f.pior.novoValorPrimeiroMes, f.melhor.novoValorPrimeiroMes)} durante a promoção e depois ${entre(f.pior.novoValorDepoisDaPromocao, f.melhor.novoValorDepoisDaPromocao)}`
     : brl(sim.novoValorPrimeiroMes);
   const interesses = [];
   if (d.manterNumeros) interesses.push("manter os números");

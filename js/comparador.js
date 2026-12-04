@@ -1,5 +1,5 @@
-import { brl } from "./formatar.js";
-import { precoNoMes, ROTULO_CATEGORIA } from "./catalogo.js";
+import { brl, emCentavos } from "./formatar.js";
+import { precoNoMes, ROTULO_CATEGORIA, temRegioes } from "./catalogo.js";
 
 export const MAX_COMPARAR = 3;
 
@@ -20,7 +20,12 @@ export function podeAdicionar(selecionados, plano) {
 
 function textoPreco(p) {
   const v1 = precoNoMes(p, 1);
-  if (p.promocao) return `${brl(v1)} por ${p.promocaoVariavel ? `até ${p.promocaoVariavel.maxMeses}` : p.promocao.meses} meses, depois ${brl(precoNoMes(p, p.promocao.meses + 1))}`;
+  if (p.promocao) {
+    const base = `${brl(v1)} por ${p.promocao.meses} meses, depois ${brl(precoNoMes(p, p.promocao.meses + 1))}`;
+    if (!temRegioes(p)) return base;
+    const r = p.regioes.desenvolvimento;
+    return `${base}. Em mercados em desenvolvimento: ${brl(emCentavos(r.valorMensal))} por ${r.promocao.meses} meses, depois ${brl(emCentavos(r.promocao.valorDepois))}`;
+  }
   return v1 == null ? "Sob consulta" : brl(v1);
 }
 

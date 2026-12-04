@@ -1,6 +1,6 @@
 import { el, icone, $, $$ } from "./dom.js";
 import { brl, emCentavos } from "./formatar.js";
-import { precoNoMes, porCategoria, filtrar, ordenar, PERFIS, ROTULO_CATEGORIA } from "./catalogo.js";
+import { precoNoMes, porCategoria, filtrar, ordenar, PERFIS, ROTULO_CATEGORIA, temRegioes } from "./catalogo.js";
 import { linkWhats, msgPlano } from "./whatsapp.js";
 
 const NOTAS_OPERACAO = {
@@ -88,7 +88,10 @@ export function iniciarContratar(estado) {
   function textoDepois(p) {
     if (!p.promocao) return "";
     const depois = brl(emCentavos(p.promocao.valorDepois));
-    if (p.promocaoVariavel) return `Por até ${p.promocaoVariavel.maxMeses} meses, conforme a região. Depois, ${depois}/mês.`;
+    if (temRegioes(p)) {
+      const r = p.regioes.desenvolvimento;
+      return `Por ${p.promocao.meses} meses nos grandes mercados. Depois, ${depois}/mês. Em mercados em desenvolvimento: ${brl(emCentavos(r.valorMensal))} por ${r.promocao.meses} meses, depois ${brl(emCentavos(r.promocao.valorDepois))}/mês.`;
+    }
     return `Por ${p.promocao.meses} meses. Depois, ${depois}/mês.`;
   }
   function detalhes(p) {
@@ -133,7 +136,8 @@ export function iniciarContratar(estado) {
 
   function renderizar() {
     atualizarFiltros();
-    const base = porCategoria(catalogo, estado.servico);
+    // O Claro Pós 10GB de R$ 29,99 só vale para portabilidade: some da lista nas outras operações.
+    const base = porCategoria(catalogo, estado.servico).filter((p) => !p.exclusivoPortabilidade || estado.operacao === "portabilidade");
     let lista = base;
     if (estado.servico !== "solucao") {
       const ativos = FILTROS[estado.servico];
