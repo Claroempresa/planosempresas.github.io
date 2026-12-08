@@ -108,5 +108,14 @@
     "whatsapp": "5547997369739",
     "whatsappExibicao": "(47) 99736-9739",
     "foto": "foto.jpg"
+  },
+  {
+    "pasta": "angela",
+    "nome": "Angela Marina",
+    "primeiroNome": "Angela",
+    "feminino": true,
+    "whatsapp": "5542999590982",
+    "whatsappExibicao": "(42) 99959-0982",
+    "foto": "foto.jpg"
   }
 ]
