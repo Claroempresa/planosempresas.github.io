@@ -99,5 +99,14 @@
     "whatsapp": "5541999650107",
     "whatsappExibicao": "(41) 99965-0107",
     "foto": "foto.jpg"
+  },
+  {
+    "pasta": "edna",
+    "nome": "Edna",
+    "primeiroNome": "Edna",
+    "feminino": true,
+    "whatsapp": "5547997369739",
+    "whatsappExibicao": "(47) 99736-9739",
+    "foto": "foto.jpg"
   }
 ]
