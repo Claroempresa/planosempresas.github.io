@@ -16,6 +16,9 @@ export function precoNoMes(plano, mes) {
   return emCentavos(plano.valorMensal);
 }
 
+// Planos cuja promoção muda conforme a região (hoje, o 600 Mega): valor e prazo diferentes nos mercados em desenvolvimento.
+export const temRegioes = (plano) => Boolean(plano.regioes?.desenvolvimento);
+
 export function porId(catalogo, id) {
   return catalogo.find((p) => p.id === id);
 }

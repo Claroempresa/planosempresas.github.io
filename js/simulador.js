@@ -1,5 +1,5 @@
 import { emCentavos } from "./formatar.js";
-import { precoNoMes, porId } from "./catalogo.js";
+import { precoNoMes, porId, temRegioes } from "./catalogo.js";
 
 export class ErroSimulacao extends Error {}
 
@@ -75,21 +75,18 @@ export function simular(catalogo, entrada) {
   };
 }
 
-// O prazo da promoção da internet (600 Mega) muda conforme a região: 0, 3 ou 6 meses.
-// Por isso a simulação mostra o pior caso (sem promoção) e o melhor caso (6 meses).
-function comMesesDePromocao(catalogo, meses) {
-  return catalogo.map((p) => (p.promocao && p.promocaoVariavel ? { ...p, promocao: { ...p.promocao, meses } } : p));
+// A promoção da internet (600 Mega) muda conforme a região: nos grandes mercados, R$ 29,90 por 3 meses;
+// nos mercados em desenvolvimento, valor e prazo diferentes (6 meses). O site não sabe a região do cliente,
+// então a simulação calcula os dois cenários e mostra o menor e o maior resultado.
+function noMercadoEmDesenvolvimento(catalogo) {
+  return catalogo.map((p) => (temRegioes(p) ? { ...p, valorMensal: p.regioes.desenvolvimento.valorMensal, promocao: p.regioes.desenvolvimento.promocao } : p));
 }
 
 export function simularFaixa(catalogo, entrada) {
   const base = simular(catalogo, entrada);
-  const variavel = base.itens.some((i) => catalogo.find((p) => p.id === i.id)?.promocaoVariavel);
+  const variavel = base.itens.some((i) => temRegioes(catalogo.find((p) => p.id === i.id)));
   if (!variavel) return { variavel: false, pior: base, melhor: base, base };
-  const { minMeses, maxMeses } = { minMeses: 0, maxMeses: 6 };
-  return {
-    variavel: true,
-    pior: simular(comMesesDePromocao(catalogo, minMeses), entrada),
-    melhor: simular(comMesesDePromocao(catalogo, maxMeses), entrada),
-    base,
-  };
+  const outro = simular(noMercadoEmDesenvolvimento(catalogo), entrada);
+  const [pior, melhor] = base.p24.economia <= outro.p24.economia ? [base, outro] : [outro, base];
+  return { variavel: true, pior, melhor, base, grandesMercados: base, emDesenvolvimento: outro };
 }

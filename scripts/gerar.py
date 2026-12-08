@@ -116,7 +116,7 @@ def main():
     planos = ler("fonte/planos.json")
     validar(planos)
     publicos = publico(planos)
-    movel = [p["valorMensal"] for p in publicos if p["categoria"] == "movel"]
+    movel = [p["valorMensal"] for p in publicos if p["categoria"] == "movel" and not p.get("exclusivoPortabilidade")]
     fibra = [p["valorMensal"] for p in publicos if p["categoria"] == "fibra"]
     (RAIZ / "dados" / "planos.json").write_text(json.dumps(publicos, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 

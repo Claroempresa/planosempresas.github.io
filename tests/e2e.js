@@ -85,7 +85,7 @@ await teste("tudo está na mesma página, em ordem, e visível (nada escondido a
   }
   assert.match(await txt(page, "#inicio h1"), /Planos Claro para a sua empresa/);
   assert.equal(await page.locator(".jornada").count(), 2);
-  assert.equal(await page.locator("#lista-planos .cartao").count(), 6);
+  assert.equal(await page.locator("#lista-planos .cartao").count(), 7);
   assert.equal(await page.locator("#depoimentos").isVisible(), false);
   await ctx.close();
 });
@@ -154,7 +154,7 @@ await teste("trava de segurança: se o JavaScript do site falhar, o conteúdo n�
 console.log("\n== Contratar ==");
 await teste("abas: celular, internet, combos e soluções, com a quantidade certa de planos", async () => {
   const { page, ctx } = await abrir("");
-  const esperado = { movel: 6, fibra: 4, combo: 15, solucao: 3 };
+  const esperado = { movel: 7, fibra: 4, combo: 15, solucao: 3 };   // celular: 6 planos + o 10GB exclusivo de portabilidade
   for (const [aba, n] of Object.entries(esperado)) {
     await page.click(`#aba-${aba}`);
     assert.equal(await page.getAttribute(`#aba-${aba}`, "aria-selected"), "true");
@@ -178,7 +178,23 @@ await teste("preços do Claro Pós como no book", async () => {
   const { page, ctx } = await abrir("");
   const t = await txt(page, "#lista-planos");
   for (const v of ["R$ 34,99", "R$ 44,99", "R$ 54,99", "R$ 74,99", "R$ 89,99", "R$ 149,99"]) assert.ok(t.includes(v), v);
-  assert.ok(!t.includes("R$ 29,99") && !t.includes("R$ 39,99"));
+  assert.ok(!t.includes("R$ 39,99"));
+  await ctx.close();
+});
+await teste("oferta de portabilidade: Claro Pós 10GB por R$ 29,99 só aparece na portabilidade", async () => {
+  const { page, ctx } = await abrir("kauan/");
+  const c = page.locator('article[data-id="pos-10-port"]');
+  assert.equal(await c.count(), 1);
+  const t = await c.innerText();
+  assert.match(t, /10\s*GB/); assert.match(t, /R\$ 29,99/); assert.match(t, /portabilidade/i);
+  assert.match(decodeMsg(await c.locator("a[data-plano]").getAttribute("href")), /^Olá, Kauan! Quero fazer portabilidade para o plano Claro Pós 10GB \(portabilidade\) – R\$ 29,99\.$/);
+  await page.click("label:has(input[value=transferencia])");
+  assert.equal(await page.locator('article[data-id="pos-10-port"]').count(), 0);
+  assert.equal(await page.locator("#lista-planos .cartao").count(), 6);
+  await page.click("label:has(input[value=linha-nova])");
+  assert.equal(await page.locator('article[data-id="pos-10-port"]').count(), 0);
+  await page.click("label:has(input[value=portabilidade])");
+  assert.equal(await page.locator('article[data-id="pos-10-port"]').count(), 1);
   await ctx.close();
 });
 await teste("filtros: perfil de uso, faixa de preço, internet mínima, ordem e linhas", async () => {
@@ -188,7 +204,7 @@ await teste("filtros: perfil de uso, faixa de preço, internet mínima, ordem e 
   assert.equal(await page.locator("#lista-planos .cartao").count(), 3);
   await page.click('#perfis button:has-text("Todos")');
   await page.selectOption("#f-faixa", "ate50");
-  assert.equal(await page.locator("#lista-planos .cartao").count(), 2);
+  assert.equal(await page.locator("#lista-planos .cartao").count(), 3);
   await page.selectOption("#f-faixa", "todas");
   await page.selectOption("#f-gb", "100");
   assert.equal(await page.locator("#lista-planos .cartao").count(), 2);
@@ -211,29 +227,28 @@ await teste("a operação (portabilidade, CPF→CNPJ, linha nova) muda a mensage
   assert.equal(await page.locator("#operacoes").isVisible(), false);
   await ctx.close();
 });
-await teste("internet 600 Mega: R$ 59,90 por até 6 meses (conforme a região) e depois R$ 99,90", async () => {
+await teste("internet 600 Mega: R$ 29,90 por 3 meses (grandes mercados) ou R$ 64,90 por 6 meses (mercados em desenvolvimento)", async () => {
   const { page, ctx } = await abrir("");
   await page.click("#aba-fibra");
   const t = await txt(page, 'article[data-id="fibra-600"]');
-  assert.match(t, /R\$ 59,90/);
-  assert.match(t, /Por até 6 meses, conforme a região\. Depois, R\$ 99,90\/mês\./);
-  assert.ok(!/por 3 meses/i.test(t));
-  assert.match(decodeMsg(await page.locator('a[data-plano="fibra-600"]').getAttribute("href")), /R\$ 59,90 por até 6 meses\. O CEP da empresa é: $/);
-  assert.ok(!/até 6 meses/.test(await txt(page, 'article[data-id="fibra-800"]')));
+  assert.match(t, /R\$ 29,90/);
+  assert.match(t, /Por 3 meses nos grandes mercados\. Depois, R\$ 99,90\/mês\. Em mercados em desenvolvimento: R\$ 64,90 por 6 meses, depois R\$ 104,90\/mês\./);
+  assert.match(decodeMsg(await page.locator('a[data-plano="fibra-600"]').getAttribute("href")), /R\$ 29,90 por 3 meses\. O CEP da empresa é: $/);
+  assert.ok(!/desenvolvimento/.test(await txt(page, 'article[data-id="fibra-800"]')));
   assert.match(await txt(page, 'article[data-id="fibra-800"]'), /R\$ 99,90/);
-  assert.match(await txt(page, 'article[data-id="fibra-1g"]'), /R\$ 179,90/);
+  assert.match(await txt(page, 'article[data-id="fibra-1g"]'), /R\$ 149,90/);
   await ctx.close();
 });
 await teste("combos 600 Mega seguem a mesma regra; 800 Mega não tem promoção", async () => {
   const { page, ctx } = await abrir("");
   await page.click("#aba-combo");
   const c = await txt(page, 'article[data-id="combo-600-80"]');
-  assert.match(c, /R\$ 114,89/); assert.match(c, /Por até 6 meses, conforme a região\. Depois, R\$ 144,89\/mês\./); assert.match(c, /50GB de Mega Bônus/);
-  assert.ok(!/até 6 meses/.test(await txt(page, 'article[data-id="combo-800-80"]')));
+  assert.match(c, /R\$ 84,89/); assert.match(c, /Por 3 meses nos grandes mercados\. Depois, R\$ 144,89\/mês\. Em mercados em desenvolvimento: R\$ 109,89 por 6 meses, depois R\$ 139,89\/mês\./); assert.match(c, /50GB de Mega Bônus/);
+  assert.ok(!/desenvolvimento/.test(await txt(page, 'article[data-id="combo-800-80"]')));
   await ctx.close();
 });
 await teste("links antigos (#portabilidade, #transferencia, #linha-nova, #internet, #combo) abrem direto nos planos", async () => {
-  for (const [hash, aba, esperado, op] of [["portabilidade", "movel", 6, "portabilidade"], ["transferencia", "movel", 6, "transferencia"], ["linha-nova", "movel", 6, "linha-nova"], ["internet", "fibra", 4], ["combo", "combo", 15]]) {
+  for (const [hash, aba, esperado, op] of [["portabilidade", "movel", 7, "portabilidade"], ["transferencia", "movel", 6, "transferencia"], ["linha-nova", "movel", 6, "linha-nova"], ["internet", "fibra", 4], ["combo", "combo", 15]]) {
     const { page, ctx } = await abrir("#" + hash);
     assert.equal(await page.getAttribute(`#aba-${aba}`, "aria-selected"), "true", hash);
     assert.equal(await page.locator("#lista-planos .cartao").count(), esperado, hash);
@@ -317,18 +332,18 @@ await teste("celular sem fibra: valor único (10 linhas de 80GB, 24 meses)", asy
   assert.ok(!/0 a 6 meses/.test(r));
   await ctx.close();
 });
-await teste("600 Mega: faixa de 0 a 6 meses de promoção (24 e 12 meses), que acompanha as mudanças", async () => {
+await teste("600 Mega: faixa entre os dois cenários de região (24 e 12 meses), que acompanha as mudanças", async () => {
   const { page, ctx } = await abrir("kauan/");
   await simular(page, { linhas: 1, valor: "150,00", plano: "pos-20", fibra: "fibra-600" });
   let r = await txt(page, "#resultado");
-  assert.match(r, /Economia estimada em 24 meses R\$ 602,64 a R\$ 782,64/);      // 3.600,00 − 2.997,36  e  3.600,00 − 2.817,36
-  assert.match(r, /de 0 a 6 meses, conforme a região/);
-  assert.match(r, /Mensalidade durante a promoção R\$ 94,89\/mês/);
-  assert.match(r, /Mensalidade depois da promoção R\$ 124,89\/mês/);
-  assert.match(r, /Economia em 12 meses R\$ 301,32 a R\$ 481,32/);             // 1.800,00 − 1.498,68  e  1.800,00 − 1.318,68
-  assert.match(decodeMsg(await page.locator("#resultado a.botao--whats").getAttribute("href")), /economia de R\$ 602,64 \(sem promoção da internet\) a economia de R\$ 782,64 \(promoção de 6 meses\)/);
+  assert.match(r, /Economia estimada em 24 meses R\$ 782,64 a R\$ 902,64/);      // 3.600,00 − 2.817,36 (3 meses)  e  3.600,00 − 2.697,36 (6 meses)
+  assert.match(r, /muda de valor e de prazo conforme a região/);
+  assert.match(r, /Mensalidade durante a promoção R\$ 64,89 a R\$ 89,89\/mês/);
+  assert.match(r, /Mensalidade depois da promoção R\$ 119,89 a R\$ 124,89\/mês/);
+  assert.match(r, /Economia em 12 meses R\$ 481,32 a R\$ 541,32/);             // 1.800,00 − 1.318,68  e  1.800,00 − 1.258,68
+  assert.match(decodeMsg(await page.locator("#resultado a.botao--whats").getAttribute("href")), /economia de R\$ 782,64 a economia de R\$ 902,64, conforme a região/);
   await page.check('input[name=periodo][value="12"]');     // depois do 1º cálculo, atualiza sozinho
-  assert.match(await txt(page, "#resultado"), /Economia estimada em 12 meses R\$ 301,32 a R\$ 481,32/);
+  assert.match(await txt(page, "#resultado"), /Economia estimada em 12 meses R\$ 481,32 a R\$ 541,32/);
   await ctx.close();
 });
 await teste("800 Mega com celular não tem promoção: valor único", async () => {
