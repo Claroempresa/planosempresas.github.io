@@ -63,5 +63,59 @@
     "whatsapp": "5544998253725",
     "whatsappExibicao": "(44) 99825-3725",
     "foto": "foto.jpg"
+  },
+  {
+    "pasta": "ramon",
+    "nome": "Ramon Jarema",
+    "primeiroNome": "Ramon",
+    "feminino": false,
+    "whatsapp": "5541999610754",
+    "whatsappExibicao": "(41) 99961-0754",
+    "foto": "foto.jpg"
+  },
+  {
+    "pasta": "gabriely",
+    "nome": "Gabriely Bressan Ramos",
+    "primeiroNome": "Gabriely",
+    "feminino": true,
+    "whatsapp": "5541997949411",
+    "whatsappExibicao": "(41) 99794-9411",
+    "foto": "foto.jpg"
+  },
+  {
+    "pasta": "thiago",
+    "nome": "Thiago Quintino",
+    "primeiroNome": "Thiago",
+    "feminino": false,
+    "whatsapp": "5548991969112",
+    "whatsappExibicao": "(48) 99196-9112",
+    "foto": "foto.jpg"
+  },
+  {
+    "pasta": "franciele",
+    "nome": "Franciele Pedrozo",
+    "primeiroNome": "Franciele",
+    "feminino": true,
+    "whatsapp": "5541999650107",
+    "whatsappExibicao": "(41) 99965-0107",
+    "foto": "foto.jpg"
+  },
+  {
+    "pasta": "edna",
+    "nome": "Edna",
+    "primeiroNome": "Edna",
+    "feminino": true,
+    "whatsapp": "5547997369739",
+    "whatsappExibicao": "(47) 99736-9739",
+    "foto": "foto.jpg"
+  },
+  {
+    "pasta": "angela",
+    "nome": "Angela Marina",
+    "primeiroNome": "Angela",
+    "feminino": true,
+    "whatsapp": "5542999590982",
+    "whatsappExibicao": "(42) 99959-0982",
+    "foto": "foto.jpg"
   }
 ]
