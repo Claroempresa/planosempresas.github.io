@@ -81,5 +81,14 @@
     "whatsapp": "5541997949411",
     "whatsappExibicao": "(41) 99794-9411",
     "foto": "foto.jpg"
+  },
+  {
+    "pasta": "thiago",
+    "nome": "Thiago Quintino",
+    "primeiroNome": "Thiago",
+    "feminino": false,
+    "whatsapp": "5548991969112",
+    "whatsappExibicao": "(48) 99196-9112",
+    "foto": "foto.jpg"
   }
 ]
